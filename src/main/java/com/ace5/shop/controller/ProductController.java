@@ -1,10 +1,12 @@
 package com.ace5.shop.controller;
 
-
-import com.ace5.shop.entity.Product;
-import com.ace5.shop.repository.ProductRepository;
+import com.ace5.shop.dto.ProductRequestDTO;
+import com.ace5.shop.dto.ProductResponseDTO;
 import com.ace5.shop.service.ProductService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,28 +22,30 @@ public class ProductController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Product createProduct(@RequestBody Product product) {
-        return this.productService.createProduct(product);
+    public ProductResponseDTO createProduct(@RequestBody @Valid ProductRequestDTO productDTO) {
+        return this.productService.createProduct(productDTO);
     }
 
     @GetMapping
-    public List<Product> getAllProducts() {
-        return this.productService.findAll();
+    public Page<ProductResponseDTO> getAllProducts(@RequestParam(required = false) String name,
+                                                   Pageable pageable) {
+        return this.productService.findAll(name, pageable);
     }
 
     @GetMapping("/{id}")
-    public Product findById(@PathVariable UUID id) {
+    public ProductResponseDTO findById(@PathVariable UUID id) {
         return productService.findById(id);
     }
 
-    @PutMapping
-    public Product updateProduct(@RequestBody Product product) {
-        return this.productService.updateProduct(product);
+    @PutMapping("/{id}")
+    public ProductResponseDTO updateProduct(@PathVariable UUID id, @RequestBody @Valid ProductRequestDTO productDTO) {
+        return this.productService.updateProduct(id, productDTO);
     }
 
-    @DeleteMapping
-    public Product deleteProduct(@RequestBody UUID productId) {
-        return this.productService.deleteProduct(productId);
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProduct(@PathVariable UUID id) {
+        this.productService.deleteProduct(id);
     }
 
 }

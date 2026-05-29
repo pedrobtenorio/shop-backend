@@ -1,11 +1,16 @@
 package com.ace5.shop.service;
 
+import com.ace5.shop.dto.ProductRequestDTO;
+import com.ace5.shop.dto.ProductResponseDTO;
 import com.ace5.shop.entity.Product;
+import com.ace5.shop.mapper.ProductMapper;
 import com.ace5.shop.repository.ProductRepository;
-import org.springframework.transaction.annotation.Transactional;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -14,38 +19,46 @@ import java.util.UUID;
 @Service
 @AllArgsConstructor
 public class ProductService {
-    final ProductRepository productRepository;
+    private final ProductRepository productRepository;
+    private final ProductMapper productMapper;
 
     @Transactional(readOnly = true)
-    public List<Product> findAll() {
-        return productRepository.findAll();
+    public Page<ProductResponseDTO> findAll(String name, Pageable pageable) {
+        Page<Product> productsPage = (name != null && !name.isBlank())
+                ? productRepository.findByNameContainingIgnoreCaseAndDeletedFalse(name, pageable)
+                : productRepository.findAll(pageable);
+
+
+        return productsPage.map(productMapper::toResponseDTO);
     }
 
     @Transactional(readOnly = true)
-    public Product findById(UUID id) {
-        return findActiveProduct(id);
+    public ProductResponseDTO findById(UUID id) {
+        return productMapper.toResponseDTO(findActiveProduct(id));
     }
 
     @Transactional
-    public Product createProduct(Product product) {
-        return productRepository.save(product);
+    public ProductResponseDTO createProduct(ProductRequestDTO requestDTO) {
+        Product product = productMapper.toEntity(requestDTO);
+        return productMapper.toResponseDTO(productRepository.save(product));
     }
 
     @Transactional
-    public Product updateProduct(Product product) {
-        product = findActiveProduct(product.getId());
-        return productRepository.save(product);
+    public ProductResponseDTO updateProduct(UUID id, ProductRequestDTO requestDTO) {
+        Product product = findActiveProduct(id);
+        productMapper.updateEntityFromDTO(requestDTO, product);
+        return productMapper.toResponseDTO(productRepository.save(product));
     }
 
     @Transactional
-    public Product deleteProduct(UUID id) {
+    public void deleteProduct(UUID id) {
         Product product = findActiveProduct(id);
         product.setDeleted(true);
-        return productRepository.save(product);
+        productRepository.save(product);
     }
 
     private Product findActiveProduct(UUID id) {
-        return productRepository.findByIdAndDeletedFalse((id))
+        return productRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found."));
     }
 }
