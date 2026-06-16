@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d shop"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Compose-only approach: build & run inside a Maven container (no Dockerfile required)
+  app:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/shop
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      # Must be at least 32 bytes for HS256/JJWT key generation
+      JWT_SECRET: change-me-dev-secret-change-me-dev-secret
+    depends_on:
+      - db
+    ports:
+      - "8080:8080"
+
+volumes:
+  db_data:
